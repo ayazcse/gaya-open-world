@@ -8,9 +8,9 @@ import './style.css';
 const GAYA = { lng: 85.0002, lat: 24.7955 };
 const AREA_COORDS = {
   Gaya: [85.0002, 24.7955],
-  Kareemganj: [84.9990, 24.7872],
-  'New Kareemganj': [85.0065, 24.7840],
-  Aliganj: [85.0130, 24.7905]
+  Kareemganj: [84.98825, 24.79534],
+  'New Kareemganj': [84.99056, 24.79472],
+  Aliganj: [84.98204, 24.79605]
 };
 
 function App() {
@@ -91,7 +91,7 @@ function App() {
 
   const flyTo = (area) => {
     setActiveArea(area);
-    mapRef.current?.flyTo({ center: AREA_COORDS[area], zoom: area === 'Gaya' ? 14.8 : 16.5, pitch: 65, duration: 1600 });
+    mapRef.current?.flyTo({ center: AREA_COORDS[area], zoom: area === 'Gaya' ? 14.8 : 17.0, pitch: 65, duration: 1600 });
   };
 
   const reset = () => {
@@ -171,7 +171,7 @@ function App() {
         <div className="hud-center">3D CITY VIEW <span>—</span> {mapReady ? 'MAP ONLINE' : 'CONNECTING'}</div>
         <button className="view-toggle" onClick={toggleView}><Layers3 size={15} /> {view} VIEW</button>
       </div>
-      <div className="build-note">GAYA OPEN WORLD <span>/</span> GEOSPATIAL PREVIEW 0.2</div>
+      <div className="build-note">GAYA OPEN WORLD <span>/</span> GEOSPATIAL PREVIEW 0.4</div>
     </main>
   );
 }
