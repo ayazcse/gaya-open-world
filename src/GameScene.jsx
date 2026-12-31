@@ -8,11 +8,7 @@ const AREAS = {
   Aliganj: [84.98204, 24.79605]
 };
 
-const OVERPASS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-  'https://overpass.nchc.org.tw/api/interpreter'
-];
+
 
 export default function GameScene({ area = 'Kareemganj' }) {
   const host = useRef(null);
@@ -166,32 +162,21 @@ export default function GameScene({ area = 'Kareemganj' }) {
     observer.observe(host.current);
     resize();
 
-    const fetchOverpass = async query => {
-      let lastError = null;
-      for (const endpoint of OVERPASS) {
-        if (!alive) throw new Error('Scene closed');
-        try {
-          // GET avoids cross-origin preflight failures on some public mirrors.
-          const response = await fetch(endpoint + '?data=' + encodeURIComponent(query), {
-            method: 'GET', headers: { 'Accept': 'application/json' }, mode: 'cors',
-            signal: AbortSignal.timeout(12000)
-          });
-          if (!response.ok) throw new Error('Map server HTTP ' + response.status);
-          const json = await response.json();
-          if (!Array.isArray(json.elements)) throw new Error('Invalid map response');
-          return json;
-        } catch (error) { lastError = error; }
-      }
-      throw new Error(lastError?.name === 'TimeoutError'
-        ? 'All map servers timed out. Use RETRY MAP DATA.'
-        : 'Map servers are unreachable from this browser. Use RETRY MAP DATA.');
+    const fetchOverpass = async () => {
+      const response = await fetch('/api/map?lat=' + encodeURIComponent(lat) + '&lng=' + encodeURIComponent(lng), {
+        headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(30000)
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(json.error || ('Map API HTTP ' + response.status));
+      if (!Array.isArray(json.elements)) throw new Error('Map API returned invalid data');
+      return json;
     };
 
     const load = async () => {
       setMessage('Downloading mapped roads and building outlines…');
       const query = '[out:json][timeout:25];(way["building"](around:650,' + lat + ',' + lng + ');way["highway"](around:650,' + lat + ',' + lng + '););out body geom;';
       try {
-        const data = await fetchOverpass(query);
+        const data = await fetchOverpass();
         if (!alive) return;
         let roads = 0;
         let buildings = 0;
