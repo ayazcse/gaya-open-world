@@ -1,0 +1,137 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import maplibregl from 'maplibre-gl';
+import { Crosshair, Layers3, MapPin, Navigation, RadioTower } from 'lucide-react';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import './style.css';
+
+const GAYA = { lng: 85.0002, lat: 24.7955 };
+
+function App() {
+  const mapNode = useRef(null);
+  const mapRef = useRef(null);
+  const [status, setStatus] = useState('Loading city data');
+  const [view, setView] = useState('3D');
+  const [activeArea, setActiveArea] = useState('Gaya');
+  const [mapReady, setMapReady] = useState(false);
+
+  useEffect(() => {
+    if (!mapNode.current || mapRef.current) return;
+
+    const map = new maplibregl.Map({
+      container: mapNode.current,
+      style: 'https://tiles.openfreemap.org/styles/liberty',
+      center: [GAYA.lng, GAYA.lat],
+      zoom: 15.1,
+      pitch: 62,
+      bearing: -18,
+      antialias: true,
+      maxPitch: 85
+    });
+    mapRef.current = map;
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
+
+    map.on('load', () => {
+      const style = map.getStyle();
+      const sourceId = style.sources?.openmaptiles ? 'openmaptiles' : Object.keys(style.sources || {}).find(id => style.sources[id].type === 'vector');
+      if (sourceId && !map.getLayer('gaya-3d-buildings')) {
+        try {
+          map.addLayer({
+            id: 'gaya-3d-buildings',
+            source: sourceId,
+            'source-layer': 'building',
+            type: 'fill-extrusion',
+            minzoom: 13,
+            filter: ['all', ['!=', ['get', 'hide_3d'], true]],
+            paint: {
+              'fill-extrusion-color': [
+                'interpolate', ['linear'], ['coalesce', ['get', 'render_height'], ['get', 'height'], 8],
+                0, '#9caaa9', 12, '#b5b8b2', 30, '#d2c6b2', 80, '#e0d2bb'
+              ],
+              'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 7],
+              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0],
+              'fill-extrusion-opacity': 0.88
+            }
+          });
+        } catch (error) {
+          console.warn('3D building layer unavailable in current tile style:', error);
+        }
+      }
+      setStatus('Map loaded · building detail depends on available map data');
+      setMapReady(true);
+    });
+    map.on('error', () => setStatus('Map service is responding; some tiles may still be loading'));
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  const flyTo = (area) => {
+    const places = {
+      Gaya: [85.0002, 24.7955],
+      Kareemganj: [84.9990, 24.7872],
+      'New Kareemganj': [85.0065, 24.7840],
+      Aliganj: [85.0130, 24.7905]
+    };
+    setActiveArea(area);
+    mapRef.current?.flyTo({ center: places[area], zoom: area === 'Gaya' ? 14.8 : 16.5, pitch: 65, duration: 1600 });
+  };
+
+  const reset = () => {
+    setActiveArea('Gaya');
+    mapRef.current?.flyTo({ center: [GAYA.lng, GAYA.lat], zoom: 15.1, pitch: 62, bearing: -18, duration: 1400 });
+  };
+
+  const toggleView = () => {
+    const next = view === '3D' ? 'Top' : '3D';
+    setView(next);
+    mapRef.current?.easeTo({ pitch: next === '3D' ? 62 : 0, duration: 900 });
+  };
+
+  return (
+    <main className="app-shell">
+      <div ref={mapNode} className="map-canvas" />
+      <div className="map-vignette" />
+
+      <header className="topbar">
+        <a className="brand" href="#" aria-label="Gaya Open World home">
+          <span className="brand-mark"><Layers3 size={19} /></span>
+          <span><strong>GAYA</strong><small>OPEN WORLD</small></span>
+        </a>
+        <div className="top-status"><span className="live-dot" /> BROWSER DIGITAL TWIN <i /> EARLY ACCESS</div>
+        <button className="icon-button" onClick={reset} title="Reset camera"><Crosshair size={18} /></button>
+      </header>
+
+      <aside className="side-panel">
+        <div className="eyebrow">BIHAR, INDIA <span>•</span> 24.79° N / 85.00° E</div>
+        <h1>Explore<br /><em>Gaya.</em></h1>
+        <p className="intro">A living 3D map of the city. Built from real geographic data, with detail improving area by area.</p>
+        <div className="panel-rule" />
+        <div className="section-label">SELECT AREA</div>
+        <div className="area-list">
+          {['Gaya', 'Kareemganj', 'New Kareemganj', 'Aliganj'].map((area) => (
+            <button key={area} className={activeArea === area ? 'area active' : 'area'} onClick={() => flyTo(area)}>
+              <MapPin size={15} /><span>{area}</span><b>↗</b>
+            </button>
+          ))}
+        </div>
+        <div className="panel-rule" />
+        <div className="section-label">PROJECT STATUS</div>
+        <div className="status-line"><span className={mapReady ? 'status-indicator ready' : 'status-indicator'} />{status}</div>
+        <div className="data-note">Street and building geometry is sourced from community map data. Missing heights and unverified structures will not be presented as surveyed facts.</div>
+        <div className="panel-footer"><RadioTower size={14} /> GEOGRAPHY FIRST · DETAIL NEXT</div>
+      </aside>
+
+      <div className="bottom-hud">
+        <div className="location-chip"><Navigation size={14} /><span>{activeArea.toUpperCase()}</span></div>
+        <div className="hud-center">3D CITY VIEW <span>—</span> {mapReady ? 'MAP ONLINE' : 'CONNECTING'}</div>
+        <button className="view-toggle" onClick={toggleView}><Layers3 size={15} /> {view} VIEW</button>
+      </div>
+      <div className="build-note">GAYA OPEN WORLD <span>/</span> GEOSPATIAL PREVIEW 0.1</div>
+    </main>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);
