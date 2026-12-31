@@ -19,6 +19,7 @@ export default function GameScene({ area = 'Kareemganj' }) {
   const [message, setMessage] = useState('Connecting to OpenStreetMap data…');
   const [count, setCount] = useState({ roads: 0, buildings: 0 });
   const [locked, setLocked] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!host.current) return;
@@ -170,24 +171,20 @@ export default function GameScene({ area = 'Kareemganj' }) {
       for (const endpoint of OVERPASS) {
         if (!alive) throw new Error('Scene closed');
         try {
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-            body: 'data=' + encodeURIComponent(query),
-            signal: AbortSignal.timeout(18000)
+          // GET avoids cross-origin preflight failures on some public mirrors.
+          const response = await fetch(endpoint + '?data=' + encodeURIComponent(query), {
+            method: 'GET', headers: { 'Accept': 'application/json' }, mode: 'cors',
+            signal: AbortSignal.timeout(12000)
           });
-          if (!response.ok) throw new Error('Overpass returned HTTP ' + response.status);
+          if (!response.ok) throw new Error('Map server HTTP ' + response.status);
           const json = await response.json();
-          if (!Array.isArray(json.elements)) throw new Error('Map server returned an invalid response');
+          if (!Array.isArray(json.elements)) throw new Error('Invalid map response');
           return json;
-        } catch (error) {
-          lastError = error;
-          // Try the next independent public Overpass mirror.
-        }
+        } catch (error) { lastError = error; }
       }
       throw new Error(lastError?.name === 'TimeoutError'
-        ? 'Map data timed out on all servers. Press RELOAD AREA DATA to retry.'
-        : 'Could not reach OpenStreetMap servers. Press RELOAD AREA DATA to retry.');
+        ? 'All map servers timed out. Use RETRY MAP DATA.'
+        : 'Map servers are unreachable from this browser. Use RETRY MAP DATA.');
     };
 
     const load = async () => {
@@ -270,7 +267,7 @@ export default function GameScene({ area = 'Kareemganj' }) {
       });
       host.current?.replaceChildren();
     };
-  }, [area]);
+  }, [area, reloadKey]);
 
   return (
     <div className="game-scene">
@@ -278,7 +275,7 @@ export default function GameScene({ area = 'Kareemganj' }) {
       <div className="game-crosshair">+</div>
       <div className="game-title"><b>GAYA / WALK MODE</b><span>{area.toUpperCase()} · OPEN-STREET GEOMETRY</span></div>
       <div className="game-help"><b>CLICK GAME TO CAPTURE MOUSE</b><span>W A S D · MOVE</span><span>MOUSE · LOOK 360°</span><span>SHIFT · RUN</span><span>ESC · RELEASE MOUSE</span></div>
-      <div className="game-data">{message}<br />Road segments: {count.roads} · Building footprints: {count.buildings}</div>
+      <div className="game-data">{message}<br />Road segments: {count.roads} · Building footprints: {count.buildings}{message.includes('RETRY MAP DATA') && <button className="game-retry" onClick={() => { setCount({ roads: 0, buildings: 0 }); setReloadKey(value => value + 1); }}>RETRY MAP DATA</button>}</div>
       {!locked && <button className="game-start" onClick={() => host.current?.querySelector('canvas')?.requestPointerLock?.()}>ENTER WALK MODE</button>}
     </div>
   );
