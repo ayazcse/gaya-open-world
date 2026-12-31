@@ -52,3 +52,13 @@ The selected neighbourhood now opens external street-imagery viewers at its map 
 - KartaView map viewer
 
 These links are for visual inspection only. Provider coverage at each coordinate is not guaranteed. Google Maps imagery must remain within Google's permitted embedded/linked experience and must not be scraped, downloaded, traced, or used to derive this project's 3D models. Original or appropriately licensed imagery is required for reconstruction.
+
+
+## Coordinate correction (preview 0.4)
+
+The neighbourhood camera targets were corrected using publicly listed locality coordinates and a local Aliganj POI coordinate. These are locality/POI centers, not surveyed street addresses or parcel boundaries:
+- Kareemganj: 24.79534, 84.98825 (public locality listing)
+- New Kareemganj: 24.79472, 84.99056 (published neighbourhood coordinate)
+- Aliganj: 24.79605, 84.98204 (local Aliganj POI listing)
+
+Treat these as navigation anchors only. Road and building geometry still needs validation against authoritative GIS and field references.
