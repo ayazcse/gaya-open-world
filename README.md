@@ -42,3 +42,13 @@ The initial basemap is provided by OpenFreeMap and uses OpenStreetMap-derived da
 - Bihar GIS exposes thematic layers including roads and a pole-location layer; availability and positional accuracy in each Gaya neighbourhood must be checked before using it as a local asset layer.
 
 The current browser preview does not yet load the full 70,350-footprint dataset. The next data engineering step is to clip and convert the Gaya footprints to vector tiles, then add confidence-aware building geometry.
+
+
+## Street-level reference links (preview 0.3)
+
+The selected neighbourhood now opens external street-imagery viewers at its map coordinate:
+- Google Maps Street View panorama intent
+- Mapillary map viewer
+- KartaView map viewer
+
+These links are for visual inspection only. Provider coverage at each coordinate is not guaranteed. Google Maps imagery must remain within Google's permitted embedded/linked experience and must not be scraped, downloaded, traced, or used to derive this project's 3D models. Original or appropriately licensed imagery is required for reconstruction.
