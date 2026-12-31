@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import maplibregl from 'maplibre-gl';
+import GameScene from './GameScene.jsx';
 import { Crosshair, Layers3, MapPin, Navigation, RadioTower } from 'lucide-react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
@@ -24,6 +25,7 @@ function App() {
   const [osmLoaded, setOsmLoaded] = useState(false);
   const [loadingOsm, setLoadingOsm] = useState(false);
   const [osmCount, setOsmCount] = useState(0);
+  const [mode, setMode] = useState('MAP');
 
   useEffect(() => {
     if (!mapNode.current || mapRef.current) return;
@@ -162,7 +164,7 @@ function App() {
 
   return (
     <main className="app-shell">
-      <div ref={mapNode} className="map-canvas" />
+      {mode === 'MAP' ? <div ref={mapNode} className="map-canvas" /> : <GameScene area={activeArea} />}
       <div className="map-vignette" />
 
       <header className="topbar">
@@ -171,7 +173,7 @@ function App() {
           <span><strong>GAYA</strong><small>OPEN WORLD</small></span>
         </a>
         <div className="top-status"><span className="live-dot" /> BROWSER DIGITAL TWIN <i /> EARLY ACCESS</div>
-        <div className="top-actions"><button className={imagery ? "imagery-toggle active" : "imagery-toggle"} onClick={toggleImagery}><Layers3 size={14} /> {imagery ? "SATELLITE" : "STREET MAP"}</button><button className="icon-button" onClick={reset} title="Reset camera"><Crosshair size={18} /></button></div>
+        <div className="top-actions"><button className="imagery-toggle" onClick={() => setMode(mode === "MAP" ? "WALK" : "MAP")}>{mode === "MAP" ? "ENTER WALK MODE" : "BACK TO MAP"}</button><button className={imagery ? "imagery-toggle active" : "imagery-toggle"} onClick={toggleImagery}><Layers3 size={14} /> {imagery ? "SATELLITE" : "STREET MAP"}</button><button className="icon-button" onClick={reset} title="Reset camera"><Crosshair size={18} /></button></div>
       </header>
 
       <aside className="side-panel">
@@ -211,7 +213,7 @@ function App() {
         <div className="hud-center">3D CITY VIEW <span>—</span> {mapReady ? 'MAP ONLINE' : 'CONNECTING'}</div>
         <button className="view-toggle" onClick={toggleView}><Layers3 size={15} /> {view} VIEW</button>
       </div>
-      <div className="build-note">GAYA OPEN WORLD <span>/</span> GEOSPATIAL PREVIEW 0.4</div>
+      <div className="build-note">GAYA OPEN WORLD <span>/</span> PLAYABLE WALK PROTOTYPE 0.5</div>
     </main>
   );
 }
