@@ -21,6 +21,9 @@ function App() {
   const [activeArea, setActiveArea] = useState('Gaya');
   const [mapReady, setMapReady] = useState(false);
   const [imagery, setImagery] = useState(false);
+  const [osmLoaded, setOsmLoaded] = useState(false);
+  const [loadingOsm, setLoadingOsm] = useState(false);
+  const [osmCount, setOsmCount] = useState(0);
 
   useEffect(() => {
     if (!mapNode.current || mapRef.current) return;
@@ -89,6 +92,40 @@ function App() {
     };
   }, []);
 
+  const loadOsmBuildings = async () => {
+    const map = mapRef.current;
+    if (!map || loadingOsm) return;
+    setLoadingOsm(true);
+    setStatus('Fetching OpenStreetMap building footprints…');
+    const [lng, lat] = AREA_COORDS[activeArea];
+    const radius = activeArea === 'Gaya' ? 1500 : 900;
+    const query = '[out:json][timeout:35];way["building"](around:' + radius + ',' + lat + ',' + lng + ');out geom;';
+    try {
+      let response = null;
+      for (const endpoint of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+        try { response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: 'data=' + encodeURIComponent(query), signal: AbortSignal.timeout(40000) }); if (response.ok) break; } catch (error) { response = null; }
+      }
+      if (!response || !response.ok) throw new Error('OpenStreetMap query service is temporarily unavailable.');
+      const data = await response.json();
+      const features = (data.elements || []).filter(el => el.type === 'way' && el.geometry && el.geometry.length >= 4 && el.geometry[0].lat === el.geometry[el.geometry.length - 1].lat && el.geometry[0].lon === el.geometry[el.geometry.length - 1].lon).map(el => {
+        const tags = el.tags || {}; const levels = Number(tags['building:levels']); const height = Number.parseFloat(tags.height);
+        const estimatedHeight = Number.isFinite(height) ? height : Number.isFinite(levels) && levels > 0 ? levels * 3.2 : 7;
+        return { type: 'Feature', properties: { osm_id: el.id, building: tags.building || 'yes', height: estimatedHeight, levels: Number.isFinite(levels) ? levels : null, source: 'OpenStreetMap' }, geometry: { type: 'Polygon', coordinates: [el.geometry.map(p => [p.lon, p.lat])] } };
+      });
+      const geojson = { type: 'FeatureCollection', features };
+      if (map.getSource('osm-local-buildings')) map.getSource('osm-local-buildings').setData(geojson);
+      else {
+        map.addSource('osm-local-buildings', { type: 'geojson', data: geojson });
+        map.addLayer({ id: 'osm-local-buildings-3d', type: 'fill-extrusion', source: 'osm-local-buildings', paint: { 'fill-extrusion-color': '#c5b69c', 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.92 } });
+        map.addLayer({ id: 'osm-local-buildings-outline', type: 'line', source: 'osm-local-buildings', paint: { 'line-color': '#ead7b8', 'line-width': 0.7, 'line-opacity': 0.8 } });
+      }
+      setOsmLoaded(true); setOsmCount(features.length);
+      setStatus('Loaded ' + features.length.toLocaleString() + ' OSM building footprints · estimated heights where absent');
+      if (features.length === 0) setStatus('No mapped building footprints returned for this search area.');
+    } catch (error) { setStatus(error.message || 'Could not load OpenStreetMap buildings.'); }
+    finally { setLoadingOsm(false); }
+  };
+
   const flyTo = (area) => {
     setActiveArea(area);
     mapRef.current?.flyTo({ center: AREA_COORDS[area], zoom: area === 'Gaya' ? 14.8 : 17.0, pitch: 65, duration: 1600 });
@@ -151,6 +188,9 @@ function App() {
           ))}
         </div>
         <div className="panel-rule" />
+        <div className="section-label">LOCAL BUILDING DATA</div>
+        <button className="load-data-button" onClick={loadOsmBuildings} disabled={loadingOsm}><Layers3 size={14} /> {loadingOsm ? "LOADING OPEN DATA…" : osmLoaded ? "REFRESH OSM BUILDINGS" : "LOAD REAL OSM BUILDING FOOTPRINTS"}</button>
+        <div className="data-note">{osmLoaded ? `${osmCount.toLocaleString()} mapped footprints loaded for the selected area. Missing heights are illustrative estimates, not surveyed measurements.` : "Fetches mapped building outlines around the selected neighbourhood from OpenStreetMap. Coverage varies by street."}</div>
         <div className="section-label">PROJECT STATUS</div>
         <div className="status-line"><span className={mapReady ? 'status-indicator ready' : 'status-indicator'} />{status}</div>
         <div className="data-note">Building footprints are mapped geometry, not verified 3D house models. Satellite imagery is a visual reference; its capture date and resolution vary by tile.</div>
