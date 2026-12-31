@@ -6,6 +6,12 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
 
 const GAYA = { lng: 85.0002, lat: 24.7955 };
+const AREA_COORDS = {
+  Gaya: [85.0002, 24.7955],
+  Kareemganj: [84.9990, 24.7872],
+  'New Kareemganj': [85.0065, 24.7840],
+  Aliganj: [85.0130, 24.7905]
+};
 
 function App() {
   const mapNode = useRef(null);
@@ -84,14 +90,8 @@ function App() {
   }, []);
 
   const flyTo = (area) => {
-    const places = {
-      Gaya: [85.0002, 24.7955],
-      Kareemganj: [84.9990, 24.7872],
-      'New Kareemganj': [85.0065, 24.7840],
-      Aliganj: [85.0130, 24.7905]
-    };
     setActiveArea(area);
-    mapRef.current?.flyTo({ center: places[area], zoom: area === 'Gaya' ? 14.8 : 16.5, pitch: 65, duration: 1600 });
+    mapRef.current?.flyTo({ center: AREA_COORDS[area], zoom: area === 'Gaya' ? 14.8 : 16.5, pitch: 65, duration: 1600 });
   };
 
   const reset = () => {
@@ -111,6 +111,11 @@ function App() {
       });
     }
   };
+
+  const [streetLng, streetLat] = AREA_COORDS[activeArea];
+  const googleStreetView = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${streetLat},${streetLng}`;
+  const mapillaryView = `https://www.mapillary.com/app/?lat=${streetLat}&lng=${streetLng}&z=17`;
+  const kartaView = `https://kartaview.org/map/@${streetLat},${streetLng},17z`;
 
   const toggleView = () => {
     const next = view === '3D' ? 'Top' : '3D';
@@ -149,6 +154,13 @@ function App() {
         <div className="section-label">PROJECT STATUS</div>
         <div className="status-line"><span className={mapReady ? 'status-indicator ready' : 'status-indicator'} />{status}</div>
         <div className="data-note">Building footprints are mapped geometry, not verified 3D house models. Satellite imagery is a visual reference; its capture date and resolution vary by tile.</div>
+        <div className="section-label source-label">STREET-LEVEL INSPECTION · {activeArea.toUpperCase()}</div>
+        <div className="street-links">
+          <a href={googleStreetView} target="_blank" rel="noreferrer"><span>Google Street View</span><b>OPEN ↗</b></a>
+          <a href={mapillaryView} target="_blank" rel="noreferrer"><span>Mapillary imagery</span><b>CHECK ↗</b></a>
+          <a href={kartaView} target="_blank" rel="noreferrer"><span>KartaView imagery</span><b>CHECK ↗</b></a>
+        </div>
+        <div className="imagery-note">These open the selected area's external street-imagery viewers. Coverage is not guaranteed; an empty viewer means that provider has no imagery at that point.</div>
         <div className="section-label source-label">RESEARCH DATA</div>
         <div className="source-links"><a href="https://sites.research.google/open-buildings/" target="_blank" rel="noreferrer">Google Open Buildings ↗</a><a href="https://gmc.bihar.gov.in/Home/DownloadDocument/1" target="_blank" rel="noreferrer">Gaya Master Plan 2047 ↗</a><a href="https://gis.bihar.gov.in/DEPTS/IPRD.aspx" target="_blank" rel="noreferrer">Bihar GIS layers ↗</a></div>
         <div className="panel-footer"><RadioTower size={14} /> GEOGRAPHY FIRST · DETAIL NEXT</div>
