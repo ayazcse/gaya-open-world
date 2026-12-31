@@ -32,3 +32,13 @@ The basemap and building footprints are community geographic data, not a ground 
 ## Data attribution
 
 The initial basemap is provided by OpenFreeMap and uses OpenStreetMap-derived data. Keep attribution visible in the map interface and comply with the relevant data/style terms.
+
+
+## Research sources added in preview 0.2
+
+- Esri World Imagery raster layer can be toggled against the OpenFreeMap street basemap. Imagery age/resolution varies and must not be treated as live or street-level truth.
+- Google Open Buildings V3 provides satellite-derived building polygons and confidence scores; it does not provide facade, floor count, signage, or interior detail.
+- Gaya Ji & Bodhgaya Master Plan 2047 (draft) is a planning reference, not a house-by-house 3D survey.
+- Bihar GIS exposes thematic layers including roads and a pole-location layer; availability and positional accuracy in each Gaya neighbourhood must be checked before using it as a local asset layer.
+
+The current browser preview does not yet load the full 70,350-footprint dataset. The next data engineering step is to clip and convert the Gaya footprints to vector tiles, then add confidence-aware building geometry.
