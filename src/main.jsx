@@ -14,6 +14,7 @@ function App() {
   const [view, setView] = useState('3D');
   const [activeArea, setActiveArea] = useState('Gaya');
   const [mapReady, setMapReady] = useState(false);
+  const [imagery, setImagery] = useState(false);
 
   useEffect(() => {
     if (!mapNode.current || mapRef.current) return;
@@ -34,6 +35,20 @@ function App() {
 
     map.on('load', () => {
       const style = map.getStyle();
+      map.addSource('gaya-satellite-source', {
+        type: 'raster',
+        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+        tileSize: 256,
+        attribution: 'Imagery © Esri, Maxar, Earthstar Geographics'
+      });
+      const firstSymbol = map.getStyle().layers?.find(layer => layer.type === 'symbol')?.id;
+      map.addLayer({
+        id: 'gaya-satellite-imagery',
+        type: 'raster',
+        source: 'gaya-satellite-source',
+        layout: { visibility: 'none' },
+        paint: { 'raster-opacity': 1, 'raster-fade-duration': 250 }
+      }, firstSymbol);
       const sourceId = style.sources?.openmaptiles ? 'openmaptiles' : Object.keys(style.sources || {}).find(id => style.sources[id].type === 'vector');
       if (sourceId && !map.getLayer('gaya-3d-buildings')) {
         try {
@@ -84,6 +99,19 @@ function App() {
     mapRef.current?.flyTo({ center: [GAYA.lng, GAYA.lat], zoom: 15.1, pitch: 62, bearing: -18, duration: 1400 });
   };
 
+  const toggleImagery = () => {
+    const next = !imagery;
+    setImagery(next);
+    const map = mapRef.current;
+    if (map?.getLayer('gaya-satellite-imagery')) {
+      map.setLayoutProperty('gaya-satellite-imagery', 'visibility', next ? 'visible' : 'none');
+      const labels = map.getStyle().layers?.filter(layer => layer.type === 'symbol') || [];
+      labels.forEach(layer => {
+        if (map.getLayer(layer.id)) map.setLayoutProperty(layer.id, 'visibility', 'visible');
+      });
+    }
+  };
+
   const toggleView = () => {
     const next = view === '3D' ? 'Top' : '3D';
     setView(next);
@@ -101,7 +129,7 @@ function App() {
           <span><strong>GAYA</strong><small>OPEN WORLD</small></span>
         </a>
         <div className="top-status"><span className="live-dot" /> BROWSER DIGITAL TWIN <i /> EARLY ACCESS</div>
-        <button className="icon-button" onClick={reset} title="Reset camera"><Crosshair size={18} /></button>
+        <div className="top-actions"><button className={imagery ? "imagery-toggle active" : "imagery-toggle"} onClick={toggleImagery}><Layers3 size={14} /> {imagery ? "SATELLITE" : "STREET MAP"}</button><button className="icon-button" onClick={reset} title="Reset camera"><Crosshair size={18} /></button></div>
       </header>
 
       <aside className="side-panel">
@@ -120,7 +148,9 @@ function App() {
         <div className="panel-rule" />
         <div className="section-label">PROJECT STATUS</div>
         <div className="status-line"><span className={mapReady ? 'status-indicator ready' : 'status-indicator'} />{status}</div>
-        <div className="data-note">Street and building geometry is sourced from community map data. Missing heights and unverified structures will not be presented as surveyed facts.</div>
+        <div className="data-note">Building footprints are mapped geometry, not verified 3D house models. Satellite imagery is a visual reference; its capture date and resolution vary by tile.</div>
+        <div className="section-label source-label">RESEARCH DATA</div>
+        <div className="source-links"><a href="https://sites.research.google/open-buildings/" target="_blank" rel="noreferrer">Google Open Buildings ↗</a><a href="https://gmc.bihar.gov.in/Home/DownloadDocument/1" target="_blank" rel="noreferrer">Gaya Master Plan 2047 ↗</a><a href="https://gis.bihar.gov.in/DEPTS/IPRD.aspx" target="_blank" rel="noreferrer">Bihar GIS layers ↗</a></div>
         <div className="panel-footer"><RadioTower size={14} /> GEOGRAPHY FIRST · DETAIL NEXT</div>
       </aside>
 
@@ -129,7 +159,7 @@ function App() {
         <div className="hud-center">3D CITY VIEW <span>—</span> {mapReady ? 'MAP ONLINE' : 'CONNECTING'}</div>
         <button className="view-toggle" onClick={toggleView}><Layers3 size={15} /> {view} VIEW</button>
       </div>
-      <div className="build-note">GAYA OPEN WORLD <span>/</span> GEOSPATIAL PREVIEW 0.1</div>
+      <div className="build-note">GAYA OPEN WORLD <span>/</span> GEOSPATIAL PREVIEW 0.2</div>
     </main>
   );
 }
